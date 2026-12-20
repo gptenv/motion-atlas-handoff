@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "motion-atlas-handoff",
+  "version": "1.0.0",
+  "description": "Build and review animation atlas handoffs.",
+  "author": {
+    "name": "gptenv"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/gptenv/motion-atlas-handoff",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Motion Atlas Handoff",
+        "shortDescription": "Build animation asset handoffs",
+        "longDescription": "Plan sprite atlases, validate frame geometry and export timing metadata.",
+        "developerName": "gptenv",
+        "category": "Productivity",
+        "capabilities": [
+          "Interactive"
+        ],
+        "defaultPrompt": "Plan a sprite atlas for these animation frames.",
+        "logo": "./assets/icon.svg",
+        "composerIcon": "./assets/icon.svg"
+      }
+    }
+  }
+}

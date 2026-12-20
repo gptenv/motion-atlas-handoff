@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.gptenv/motion-atlas-handoff",
+  "title": "Motion Atlas Handoff",
+  "description": "Build and verify animation sprite atlases and portable asset handoffs.",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/gptenv/motion-atlas-handoff",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://motion-atlas-handoff.pages.dev/mcp"
+    }
+  ]
+}
