@@ -3,7 +3,7 @@
   "name": "io.github.gptenv/motion-atlas-handoff",
   "title": "Motion Atlas Handoff",
   "description": "Build and verify animation sprite atlases and portable asset handoffs.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "repository": {
     "url": "https://github.com/gptenv/motion-atlas-handoff",
     "source": "github"
