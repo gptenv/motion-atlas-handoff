@@ -20,8 +20,18 @@ test('reject invalid and oversize data',()=>{
 });
 const request=(p,v)=>worker.fetch(new Request('https://example.test'+p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(v)}),{});
 test('MCP and payment boundaries',async()=>{
- let r=await request('/mcp',{jsonrpc:'2.0',id:1,method:'tools/list'});assert.equal((await r.json()).result.tools.length,7);
+ let r=await request('/mcp',{jsonrpc:'2.0',id:1,method:'tools/list'});assert.equal((await r.json()).result.tools.length,9);
  r=await request('/v1/preview',{frames});assert.equal(r.status,200);
  r=await request('/v1/atlas-report',{frames});assert.equal(r.status,402);
  r=await request('/v1/checkout',{frames});assert.equal(r.status,503);
+});
+test('MCP produces and verifies LoaF metadata',async()=>{
+ const atlas=plan(frames,{width:64});
+ const invoke=async(name,arguments_)=>{
+  const r=await request('/mcp',{jsonrpc:'2.0',id:2,method:'tools/call',params:{name,arguments:arguments_}});
+  const result=(await r.json()).result;assert.ok(!result.isError,JSON.stringify(result));return JSON.parse(result.content[0].text);
+ };
+ const encoded=await invoke('encode_loaf_metadata',{atlas});
+ const decoded=await invoke('verify_loaf',{content:encoded.text});
+ assert.equal(decoded.checksumValid,true);assert.equal(decoded.files.length,3);
 });

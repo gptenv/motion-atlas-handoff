@@ -1,3 +1,4 @@
+import {encodeLoafBundle,encodeLoafVisualBase64,decodeLoafText,decodeLoafVisualBase64,bytesToBase64} from '../binary-formats.mjs';
 import {plan,exportsFor,validate} from '../core.mjs';
 import {GIFEncoder,quantize,applyPalette} from 'gifenc';
 import {zipSync,unzipSync,strToU8,strFromU8} from 'fflate';
@@ -71,6 +72,10 @@ $('zip').onclick=async()=>{try{
  if(!atlas)throw Error('Build atlas first');$('zip').disabled=true;
  const png=await new Promise(r=>$('atlas').toBlob(r,'image/png'));if(!png)throw Error('PNG export failed');
  const ex=exportsFor(atlas),files={'atlas.png':new Uint8Array(await png.arrayBuffer()),'atlas.json':strToU8(JSON.stringify(ex.phaser,null,2)),'sprites.css':strToU8(ex.css),'timeline.json':strToU8(JSON.stringify(ex.timeline,null,2))};
+ const bundle=await encodeLoafBundle(['atlas.json','sprites.css','timeline.json'].map(path=>({path,dataBase64:bytesToBase64(files[path])})));
+ files['handoff.loaf']=strToU8(bundle.text);
+ const pngCarrier=await encodeLoafVisualBase64(bundle.text,'pngspeak');files['handoff.pngspeak.png']=pngCarrier.bytes;
+ if(files['handoff.loaf'].length<=8192){const gifCarrier=await encodeLoafVisualBase64(bundle.text,'gptgif');files['handoff.gptgif.gif']=gifCarrier.bytes}
  const manifest={version:1,atlas,files:{}};
  for(const [name,bytes] of Object.entries(files))manifest.files[name]={size:bytes.length,sha256:await sha(bytes)};
  files['manifest.json']=strToU8(JSON.stringify(manifest,null,2));
@@ -82,7 +87,11 @@ $('verify').onchange=async e=>{try{
  if(!unpack['manifest.json'])throw Error('Manifest missing');const m=JSON.parse(strFromU8(unpack['manifest.json']));
  if(m.version!==1||!m.files||!validate(m.atlas).valid)throw Error('Invalid manifest');
  for(const [name,info] of Object.entries(m.files)){const bytes=unpack[name];if(!bytes||bytes.length!==info.size||await sha(bytes)!==info.sha256)throw Error('Hash mismatch: '+name)}
- if(!['atlas.png','atlas.json','sprites.css','timeline.json'].every(n=>m.files[n]))throw Error('Required files missing');
+ if(!['atlas.png','atlas.json','sprites.css','timeline.json','handoff.loaf','handoff.pngspeak.png'].every(n=>m.files[n]))throw Error('Required files missing');
+ const loaf=strFromU8(unpack['handoff.loaf']);await decodeLoafText(loaf);
+ for(const [name,format] of [['handoff.pngspeak.png','pngspeak'],['handoff.gptgif.gif','gptgif']]){
+  if(unpack[name]){const decoded=await decodeLoafVisualBase64(bytesToBase64(unpack[name]),format);if(decoded.content!==loaf)throw Error('Carrier mismatch: '+name)}
+ }
  status('Verified '+Object.keys(m.files).length+' files against the supplied manifest.');
  }catch(e){status(e.message)}e.target.value=''};
 

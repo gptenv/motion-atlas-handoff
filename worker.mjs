@@ -1,3 +1,4 @@
+import {encodeLoafBundle,decodeLoafText,bytesToBase64} from './binary-formats.mjs';
 import {Hono} from 'hono';
 import {HTTPFacilitatorClient} from '@x402/core/server';
 import {paymentMiddleware,x402ResourceServer} from '@x402/hono';
@@ -24,13 +25,22 @@ const tools=[
  ['export_metadata','Produce Phaser JSON, CSS and timeline metadata.',obj({atlas},['atlas'])],
  ['compare_atlases','Compare two atlas revisions by frame name.',obj({before:atlas,after:atlas},['before','after'])],
  ['preview_report','Generate a free metadata report for up to eight frames.',obj({frames,options:optionsSchema},['frames'])],
+ ['encode_loaf_metadata','Encode validated atlas metadata as a LoaF archive.',obj({atlas},['atlas'])],
+ ['verify_loaf','Verify a LoaF archive and list file hashes.',obj({content:str},['content'])],
  ['purchase_options','Describe paid batch reports and payment options.',obj({})]
 ].map(([name,description,inputSchema])=>({name,description,inputSchema}));
 const options=origin=>({priceUsd:3,report:origin+'/v1/atlas-report',checkout:origin+'/v1/checkout',network:'eip155:8453',asset:'USDC',payTo:wallet,manual:{bitcoin:'bc1q7x4n86m5u8lkekzlqjwqnx2fdjdzm0elgwuud5',evm:wallet,interac:'jeremy@jeremycarter.ca',paypal:'jeremy@jeremycarter.ca'},manualTerms:'Arrange delivery manually.'});
 
 
-function call(name,a,origin){
+async function call(name,a,origin){
  if(name==='purchase_options')return options(origin);
+ if(name==='encode_loaf_metadata'){
+  if(a.atlas?.frames?.length>8)throw Error('Free encoding supports eight frames');
+  const e=exportsFor(a.atlas),enc=new TextEncoder();
+  return encodeLoafBundle([{path:'atlas.json',dataBase64:bytesToBase64(enc.encode(JSON.stringify(e.phaser)))},{path:'sprites.css',dataBase64:bytesToBase64(enc.encode(e.css))},{path:'timeline.json',dataBase64:bytesToBase64(enc.encode(JSON.stringify(e.timeline)))}]);
+ }
+ if(name==='verify_loaf'){const r=await decodeLoafText(a.content);return {checksumValid:r.checksumValid,files:r.files.map(({path,sourceBytes,sha256})=>({path,sourceBytes,sha256}))}}
+
  if(name==='plan_atlas'){if(a.frames?.length>8)throw Error('Free planning supports eight frames');return plan(a.frames,a.options)}
  if(name==='validate_atlas')return validate(a.atlas);
  if(name==='build_timeline')return timeline(a.atlas);
@@ -43,7 +53,7 @@ async function mcp(m,origin){
  if(!m||m.jsonrpc!=='2.0'||typeof m.method!=='string')return json({jsonrpc:'2.0',id:m?.id??null,error:{code:-32600,message:'Invalid request'}});
  if(m.id===undefined)return new Response(null,{status:202});
  const reply=result=>json({jsonrpc:'2.0',id:m.id,result});
- if(m.method==='initialize')return reply({protocolVersion:'2025-03-26',capabilities:{tools:{}},serverInfo:{name:'motion-atlas-handoff',version:'1.0.0'}});
+ if(m.method==='initialize')return reply({protocolVersion:'2025-03-26',capabilities:{tools:{}},serverInfo:{name:'motion-atlas-handoff',version:'1.0.1'}});
  if(m.method==='ping')return reply({});
  if(m.method==='tools/list')return reply({tools});
  if(m.method==='tools/call')try{return reply({content:[{type:'text',text:JSON.stringify(await call(m.params?.name,m.params?.arguments||{},origin))}]})}catch(e){return reply({isError:true,content:[{type:'text',text:e.message}]})}

@@ -1,6 +1,6 @@
 {
   "name": "motion-atlas-handoff",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,9 +12,10 @@
     "@x402/core": "^2.30.0",
     "@x402/evm": "^2.30.0",
     "@x402/hono": "^2.30.0",
-    "hono": "^4.13.23",
+    "fflate": "^0.8.2",
     "gifenc": "^1.0.3",
-    "fflate": "^0.8.2"
+    "gifuct-js": "2.1.2",
+    "hono": "^4.13.23"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.0",
